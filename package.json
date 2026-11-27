@@ -24,7 +24,7 @@
     "assets:promote": "node scripts/promote-asset-directory.mjs"
   },
   "dependencies": {
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "leaflet": "^1.9.4",
@@ -33,7 +33,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
-    "dompurify": "3.4.17"
+    "dompurify": "3.5.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.5.2",
