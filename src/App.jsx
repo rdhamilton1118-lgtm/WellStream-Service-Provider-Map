@@ -3,7 +3,8 @@ import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ProviderMap from './ProviderMap.jsx';
-import { GROUPS, PROVIDERS, groupFor, verificationTier, normalizeSearch } from './data.js';
+import { GROUPS, PROVIDERS, groupFor, verificationTier } from './data.js';
+import { SERVICE_SEARCHES, matchesProviderSearch, normalizeSearch } from './providerSearch.js';
 import logo from '../assets/wellstream-mark-board.png';
 import serviceIconLibrary from '../assets/Service Provider Icons.png';
 
@@ -28,13 +29,9 @@ function App() {
   const [iconGuideOpen, setIconGuideOpen] = useState(false);
   const mapRef = useRef(null);
   const states = useMemo(() => [...new Set(PROVIDERS.map(p => p.State).filter(Boolean))].sort(), []);
-  const filtered = useMemo(() => PROVIDERS.filter(p => {
-    const service = [p['Primary Category'], p.Notes, p['Oilfield Specific Fit']].join(' ').toLowerCase();
-    const gas = /gas|compress|pipeline|measurement|scada|wireline|well service|workover|frac|cement|drill|pump|production|dehy|dehydration|glycol|btex|emissions/.test(service) ? ' gasfield natural gas gas well upstream midstream dehy dehydration glycol btex compressor station ' : '';
-    const aliases = p['Company Name'] === 'ProDirectional' ? ' pro directional pro coring procoring conventional coring sidewall coring core recovery ' : '';
-    const haystack = normalizeSearch([p['Company Name'], aliases, service, gas, p.City, p.State].join(' '));
-    return (!query.trim() || haystack.includes(normalizeSearch(query))) && (!stateFilter || p.State === stateFilter) && (!priority || p.Priority.startsWith(priority)) && (!selectedGroup || groupFor(p['Primary Category']).name === selectedGroup);
-  }), [query, stateFilter, priority, selectedGroup]);
+  const filtered = useMemo(() => PROVIDERS.filter(p => matchesProviderSearch(p, query) && (!stateFilter || p.State === stateFilter) && (!priority || (p.Priority || '').startsWith(priority)) && (!selectedGroup || groupFor(p['Primary Category']).name === selectedGroup)), [query, stateFilter, priority, selectedGroup]);
+  const activeService = SERVICE_SEARCHES.find(service => normalizeSearch(service.label) === normalizeSearch(query))?.label || '';
+  const chooseService = label => { setQuery(label); setSelectedGroup(''); setPriority(''); setRendered(30); };
   const listedProviders = useMemo(() => {
     const filteredIds = new Set(filtered.map(provider => provider.id));
     return visible.filter(provider => filteredIds.has(provider.id));
@@ -59,7 +56,11 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
         <section className="intro"><p className="eyebrow">WellStream Solutions, LLC</p><h1>Dependable solutions.<br/><span>Stronger operations.</span></h1><p>Find oilfield and gasfield service providers by capability, location, and operating fit.</p></section>
         <section className="search-panel">
-          <label htmlFor="searchInput">Search providers</label><div className="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Company, service, city…" value={query} onChange={e => { setQuery(e.target.value); setRendered(30); }}/>{query && <button type="button" aria-label="Clear search" className="visible" onClick={() => setQuery('')}>×</button>}</div>
+          <label htmlFor="serviceSelect">What service do you need?</label>
+          <select id="serviceSelect" value={activeService} onChange={e => chooseService(e.target.value)}><option value="">Choose a service (optional)</option>{SERVICE_SEARCHES.map(service => <option key={service.label} value={service.label}>{service.label}</option>)}</select>
+          <div className="service-shortcuts" role="group" aria-label="Popular services">{SERVICE_SEARCHES.slice(0, 4).map(service => <button type="button" key={service.label} aria-pressed={activeService === service.label} onClick={() => chooseService(service.label)}>{service.label}</button>)}</div>
+          <label htmlFor="searchInput">Search by service, company or location</label><div className="search-box"><span aria-hidden="true">&#8981;</span><input id="searchInput" type="search" placeholder="Try service rigs, packers, cement..." aria-describedby="searchHelp" value={query} onChange={e => { setQuery(e.target.value); setRendered(30); }}/>{query && <button type="button" aria-label="Clear search" className="visible" onClick={() => setQuery('')}>&times;</button>}</div>
+          <p className="search-help" id="searchHelp">No company name needed. Try “cement in WV” or “service rigs”. Use “Fit filtered” below to see all matching locations.</p>
           <div className="filter-grid"><div><label htmlFor="stateFilter">State</label><select id="stateFilter" value={stateFilter} onChange={e => { setStateFilter(e.target.value); setRendered(30); }}><option value="">All states</option>{states.map(state => <option key={state}>{state}</option>)}</select></div><div><label htmlFor="priorityFilter">Priority</label><select id="priorityFilter" value={priority} onChange={e => setPriority(e.target.value)}><option value="">Any priority</option><option>High</option><option>Medium</option><option>Low</option></select></div></div>
           <div className="category-heading"><label>Service category</label><div className="category-actions"><button type="button" onClick={() => setIconGuideOpen(true)}>Icon guide</button><button type="button" onClick={reset}>Reset all</button></div></div>
           <div className="category-list">{GROUPS.map(group => <button key={group.name} type="button" className={`category-chip ${selectedGroup === group.name ? 'active' : ''}`} style={{ '--chip-color': group.color }} onClick={() => { setSelectedGroup(selectedGroup === group.name ? '' : group.name); setRendered(30); }}><span className="chip-dot"/>{group.name}<span>{PROVIDERS.filter(p => groupFor(p['Primary Category']).name === group.name).length}</span></button>)}</div>

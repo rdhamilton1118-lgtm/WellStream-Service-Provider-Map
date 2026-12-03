@@ -20,13 +20,8 @@ import userProvidedAdditions from '../data/User_Provided_Provider_Additions_2026
 import consolidatedPipe from '../data/Consolidated_Pipe_All_Locations_2026-11-11.csv?raw';
 import approvedRigServices from '../data/Approved_Rig_Service_Expansion_2026-12-03.csv?raw';
 import thruTubingSystems from '../data/Thru_Tubing_Systems_Locations_2026-12-03.csv?raw';
-
-export function normalizeSearch(value = '') {
-  return String(value).toLowerCase()
-    .replace(/[\u2010-\u2015-]/g, ' ')
-    .replace(/\b(?:thru|through)\s*tubing\b/g, 'thru tubing')
-    .replace(/\s+/g, ' ').trim();
-}
+import { normalizeSearch } from './providerSearch.js';
+export { normalizeSearch } from './providerSearch.js';
 
 export const GROUPS = [
   { name: 'Drilling & Directional', color: '#e45a46', words: ['drill', 'coring', 'directional', 'mudlogging', 'geosteering', 'bit'] },
