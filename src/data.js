@@ -18,10 +18,19 @@ import pumpdownCompletions from '../data/Pumpdown_Completions_Profile_Expansion_
 import upstreamMidstreamDehy from '../data/Upstream_Midstream_Dehy_Service_Expansion_2026-09-09.csv?raw';
 import userProvidedAdditions from '../data/User_Provided_Provider_Additions_2026-09-09.csv?raw';
 import consolidatedPipe from '../data/Consolidated_Pipe_All_Locations_2026-11-11.csv?raw';
+import approvedRigServices from '../data/Approved_Rig_Service_Expansion_2026-12-03.csv?raw';
+import thruTubingSystems from '../data/Thru_Tubing_Systems_Locations_2026-12-03.csv?raw';
+
+export function normalizeSearch(value = '') {
+  return String(value).toLowerCase()
+    .replace(/[\u2010-\u2015-]/g, ' ')
+    .replace(/\b(?:thru|through)\s*tubing\b/g, 'thru tubing')
+    .replace(/\s+/g, ' ').trim();
+}
 
 export const GROUPS = [
   { name: 'Drilling & Directional', color: '#e45a46', words: ['drill', 'coring', 'directional', 'mudlogging', 'geosteering', 'bit'] },
-  { name: 'Completions, Frac & Well Service', color: '#e3922c', words: ['completion', 'wireline', 'cement', 'frac', 'pressure pumping', 'stimulation', 'workover', 'well servic', 'coiled tubing', 'snubbing'] },
+  { name: 'Completions, Frac & Well Service', color: '#e3922c', words: ['completion', 'wireline', 'cement', 'frac', 'pressure pumping', 'stimulation', 'workover', 'well servic', 'coiled tubing', 'snubbing', 'thru tubing', 'rigless intervention'] },
   { name: 'Production & Artificial Lift', color: '#b56836', words: ['artificial lift', 'production', 'pump', 'compression', 'gas service'] },
   { name: 'Water, Chemicals & Disposal', color: '#318ab5', words: ['water', 'chemical', 'disposal', 'fluid', 'environment'] },
   { name: 'Supply, Pipe & Equipment', color: '#2f9b74', words: ['supply', 'pipe', 'tubular', 'octg', 'valve', 'fitting', 'equipment', 'rental'] },
@@ -48,14 +57,16 @@ export function parseCSV(text) {
 }
 
 const sources = [base, gillette, dickinson, nine, stoneham, montana, pioga, nationwide, greatLakes, directional, newKotaExpansion, actionEnergy, capillarySpooling, gilletteOilfieldExact, precisionWellCorrection, wellConstructionManufacturers, pumpdownCompletions, upstreamMidstreamDehy, userProvidedAdditions, consolidatedPipe];
-export const PROVIDERS = sources.flatMap(parseCSV)
+const rigServiceUpdates = parseCSV(approvedRigServices);
+const supersededNames = new Set(rigServiceUpdates.map(provider => provider['Supersedes Company Name']).filter(Boolean));
+export const PROVIDERS = [...sources.flatMap(parseCSV).filter(provider => !supersededNames.has(provider['Company Name'])), ...rigServiceUpdates, ...parseCSV(thruTubingSystems)]
   .map((provider, id) => ({ ...provider, id }))
   .filter(provider => provider['Company Name'] && Number.isFinite(Number(provider.Latitude)) && Number.isFinite(Number(provider.Longitude)))
   .filter(provider => !(provider['Company Name'] === 'Axis Energy Services - Gillette' && provider.Address.includes('exact address pending')))
   .filter(provider => !(provider['Company Name'] === 'Precision Well Services - Gillette' && provider.Address.includes('pending')));
 
 export function groupFor(category = '') {
-  const value = category.toLowerCase();
+  const value = normalizeSearch(category);
   return GROUPS.find(group => group.words.some(word => value.includes(word))) || GROUPS.at(-1);
 }
 

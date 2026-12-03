@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ProviderMap from './ProviderMap.jsx';
-import { GROUPS, PROVIDERS, groupFor, verificationTier } from './data.js';
+import { GROUPS, PROVIDERS, groupFor, verificationTier, normalizeSearch } from './data.js';
 import logo from '../assets/wellstream-mark-board.png';
 import serviceIconLibrary from '../assets/Service Provider Icons.png';
 
@@ -32,8 +32,8 @@ function App() {
     const service = [p['Primary Category'], p.Notes, p['Oilfield Specific Fit']].join(' ').toLowerCase();
     const gas = /gas|compress|pipeline|measurement|scada|wireline|well service|workover|frac|cement|drill|pump|production|dehy|dehydration|glycol|btex|emissions/.test(service) ? ' gasfield natural gas gas well upstream midstream dehy dehydration glycol btex compressor station ' : '';
     const aliases = p['Company Name'] === 'ProDirectional' ? ' pro directional pro coring procoring conventional coring sidewall coring core recovery ' : '';
-    const haystack = [p['Company Name'], aliases, service, gas, p.City, p.State].join(' ').toLowerCase();
-    return (!query.trim() || haystack.includes(query.trim().toLowerCase())) && (!stateFilter || p.State === stateFilter) && (!priority || p.Priority.startsWith(priority)) && (!selectedGroup || groupFor(p['Primary Category']).name === selectedGroup);
+    const haystack = normalizeSearch([p['Company Name'], aliases, service, gas, p.City, p.State].join(' '));
+    return (!query.trim() || haystack.includes(normalizeSearch(query))) && (!stateFilter || p.State === stateFilter) && (!priority || p.Priority.startsWith(priority)) && (!selectedGroup || groupFor(p['Primary Category']).name === selectedGroup);
   }), [query, stateFilter, priority, selectedGroup]);
   const listedProviders = useMemo(() => {
     const filteredIds = new Set(filtered.map(provider => provider.id));
